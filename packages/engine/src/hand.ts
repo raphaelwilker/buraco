@@ -1,7 +1,8 @@
 import { createDeck, teamOf } from './cards';
 import { resolveMeld, type Meld } from './meld';
-import type { Card, GameEvent, HandState, PlayerAction, Seat, Shuffler } from './types';
-import { pickById, resolveTopUse, validateAction } from './validate';
+import { scoreHand } from './scoring';
+import type { Card, GameEvent, HandResult, HandState, PlayerAction, Seat, Shuffler } from './types';
+import { checkTakeDiscard, pickById, resolveTopUse, validateAction } from './validate';
 
 const HAND = 11;
 const MORTO = 11;
@@ -27,17 +28,20 @@ export function dealHand(dealer: Seat, shuffler: Shuffler): HandState {
   };
 }
 
-/** True if the discard top (not a 2) extends a team meld or forms a meld with 2 hand cards. */
+/**
+ * True if a legal takeDiscard exists for `seat` (top not a 2, usable on a team meld or with
+ * 2 hand cards, and respecting the emptying-hand rule). Ignores turn and stage.
+ */
 export function canTakeDiscard(state: HandState, seat: Seat): boolean {
   const top = state.discard[state.discard.length - 1];
   if (!top || top.rank === '2') return false;
   const team = teamOf(seat);
   for (const m of state.melds)
-    if (m.team === team && !('reason' in resolveTopUse(state, seat, { extendMeld: m.id }))) return true;
+    if (m.team === team && checkTakeDiscard(state, seat, { extendMeld: m.id }).ok) return true;
   const hand = state.hands[seat]!;
   for (let i = 0; i < hand.length; i++)
     for (let j = i + 1; j < hand.length; j++)
-      if (!('reason' in resolveTopUse(state, seat, { newMeld: [hand[i]!.id, hand[j]!.id] }))) return true;
+      if (checkTakeDiscard(state, seat, { newMeld: [hand[i]!.id, hand[j]!.id] }).ok) return true;
   return false;
 }
 
@@ -112,5 +116,25 @@ export function applyAction(state: HandState, action: PlayerAction): { state: Ha
       break;
     }
   }
+
+  const team = teamOf(seat);
+  const end = (reason: HandResult['reason'], by: Seat | null): void => {
+    const scores = scoreHand(s.melds, s.hands, s.mortoTaken, by === null ? null : teamOf(by));
+    s.result = { reason, seat: by, scores };
+    events.push({ type: 'handEnded', result: s.result, scores: [scores[0].total, scores[1].total] });
+  };
+  if (s.hands[seat]!.length === 0) {
+    // Validation guarantees the team can empty the hand: take the morto, or bater.
+    if (!s.mortoTaken[team]) {
+      const morto = s.mortos.shift()!;
+      s.mortoTaken[team] = true;
+      s.hands[seat] = morto;
+      events.push({ type: 'mortoTaken', seat, cards: morto });
+    } else {
+      end('bater', seat);
+      return { state: s, events };
+    }
+  }
+  if (action.type === 'discard' && s.stock.length === 0 && !canTakeDiscard(s, s.turn)) end('stockOut', null);
   return { state: s, events };
 }

@@ -62,7 +62,7 @@ describe('draw', () => {
 describe('discard', () => {
   it('removes only the chosen copy of a duplicated card and passes the turn', () => {
     const hand = parse("7H 7H' 4S");
-    const s = makeHand({ stage: 'play', hands: [hand, [], [], []] });
+    const s = makeHand({ stage: 'play', stock: parse('KD'), hands: [hand, [], [], []] });
     const { state, events } = applyAction(s, { type: 'discard', seat: 0, cardId: hand[0]!.id });
     expect(ids(state.hands[0]!)).toEqual(ids(parse("7H' 4S")));
     expect(ids(state.discard)).toEqual([hand[0]!.id]);
@@ -143,11 +143,11 @@ describe('extend', () => {
   });
 });
 
-describe('emptying the hand (deferred to Task 6)', () => {
+describe('emptying the hand without morto or canastra', () => {
   it('refuses melding the whole hand and discarding the last card', () => {
-    const s = makeHand({ stage: 'play', hands: [parse('7H 8H 9H'), parse('4S'), [], []] });
+    const s = makeHand({ stage: 'play', mortoTaken: [true, true], hands: [parse('7H 8H 9H'), parse('4S'), [], []] });
     expect(validateAction(s, 0, { type: 'meld', seat: 0, cardIds: ids(parse('7H 8H 9H')) }).ok).toBe(false);
-    const t = makeHand({ stage: 'play', turn: 1, hands: [[], parse('4S'), [], []] });
+    const t = makeHand({ stage: 'play', turn: 1, mortoTaken: [true, true], hands: [[], parse('4S'), [], []] });
     expect(validateAction(t, 1, { type: 'discard', seat: 1, cardId: parse('4S')[0]!.id }).ok).toBe(false);
   });
 });
