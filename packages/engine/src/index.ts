@@ -8,3 +8,4 @@ export * from './validate';
 export * from './hand';
 export * from './match';
 export * from './view';
+export * from './bot';
