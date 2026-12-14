@@ -1,0 +1,14 @@
+import Phaser from 'phaser';
+import { STAGE } from './layout';
+import { BootScene } from './scenes/BootScene';
+import { TableScene } from './scenes/TableScene';
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: STAGE.width,
+  height: STAGE.height,
+  backgroundColor: '#145229',
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: [BootScene, TableScene],
+});

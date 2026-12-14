@@ -1,4 +1,4 @@
-/** URL parameters shared by the scenes: `?seed=N`, `?fast=1`, `?autostart=1` (and dev-only `?score=`, see TableScene). */
+/** URL parameters shared by the scenes: `?seed=N`, `?fast=1`, `?autostart=1`, `?bots=all`. */
 function param(name: string): string | null {
   return new URLSearchParams(window.location.search).get(name);
 }
@@ -24,4 +24,9 @@ export function newMatchSeed(): number {
   const n = raw === null ? NaN : Number(raw);
   if (Number.isFinite(n)) return n >>> 0;
   return Math.floor(Math.random() * 0x7fffffff) >>> 0;
+}
+
+/** `?bots=all` puts bots in every seat (the table shows seat 0's view); used by dev checks. */
+export function isAllBots(): boolean {
+  return param('bots') === 'all';
 }

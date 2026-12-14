@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Seat } from '@truco/engine';
+import type { Seat } from '@buraco/engine';
 import { TEAM_COLOR } from './Hud';
 import { makeText } from './text';
 
@@ -9,13 +9,12 @@ export interface SeatIdentity {
   isBot: boolean;
 }
 
-const FOLDED_LABEL = 'Correu';
-const FOLDED_ALPHA = 0.45;
+const TURN_RING = 0xffd24a;
 
 /** Avatar tile (drawn with shapes) plus the seat's name. */
 export class SeatBadge {
   readonly container: Phaser.GameObjects.Container;
-  private readonly foldedLabel: Phaser.GameObjects.Text;
+  private readonly ring: Phaser.GameObjects.Graphics;
   private readonly avatar: Phaser.GameObjects.Graphics;
   private readonly nameText: Phaser.GameObjects.Text;
   private identity: SeatIdentity;
@@ -26,8 +25,10 @@ export class SeatBadge {
     this.drawAvatar();
     this.nameText = makeText(scene, 0, 44, identity.name, 16, '#f7f1df');
     this.nameText.setStroke('#120a05', 4);
-    this.foldedLabel = makeText(scene, 0, -46, FOLDED_LABEL, 14, '#ffb4a8').setStroke('#120a05', 4).setVisible(false);
-    this.container = scene.add.container(x, y, [this.avatar, this.nameText, this.foldedLabel]);
+    this.ring = scene.add.graphics();
+    this.ring.lineStyle(4, TURN_RING, 1).strokeRoundedRect(-37, -37, 74, 74, 13);
+    this.ring.setVisible(false);
+    this.container = scene.add.container(x, y, [this.ring, this.avatar, this.nameText]).setDepth(400);
   }
 
   /** New name or avatar (online seats); a no-op when nothing changed. */
@@ -49,10 +50,9 @@ export class SeatBadge {
     else this.human(g);
   }
 
-  /** A seat that left the hand: badge dimmed and a small "Correu" label above the avatar. */
-  setFolded(folded: boolean): void {
-    this.container.setAlpha(folded ? FOLDED_ALPHA : 1);
-    this.foldedLabel.setVisible(folded);
+  /** Golden ring around the avatar while it is this seat's turn. */
+  setTurn(on: boolean): void {
+    this.ring.setVisible(on);
   }
 
   private human(g: Phaser.GameObjects.Graphics): void {

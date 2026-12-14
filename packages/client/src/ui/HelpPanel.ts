@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { STAGE } from '../layout';
 import { makeText } from './text';
 
-const DEPTH = 300;
+const DEPTH = 600;
 
-/** Modal help: card strength order, manilha rule and the stake ladder. Fully destroyed on close. */
+/** Modal help (how to play). Fully destroyed on close. */
 export class HelpPanel {
   private container: Phaser.GameObjects.Container | null = null;
 
@@ -45,20 +45,17 @@ export class HelpPanel {
     const panelHit = s.add.rectangle(cx, cy, w, h, 0x000000, 0).setInteractive();
     c.add(panelHit);
     c.add(makeText(s, cx, cy - 250, 'Como jogar', 34, '#ffd24a'));
-    c.add(makeText(s, cx, cy - 160, 'Força das cartas (da menor para a maior)', 18, '#c9b89f'));
-    c.add(makeText(s, cx, cy - 120, 'Q   J   K   A   2   3', 32, '#ffffff'));
-    c.add(makeText(s, cx, cy - 70, 'Manilha: a carta seguinte à vira (depois do 3 vem o Q).', 18, '#f7f1df'));
-    c.add(makeText(s, cx, cy - 27, 'Entre as manilhas: paus > copas > espadas > ouros', 18, '#f7f1df'));
-    c.add(makeText(s, cx, cy + 10, 'Valor da mão (truco, seis, nove e doze)', 18, '#c9b89f'));
-    c.add(makeText(s, cx, cy + 50, '1   >   3   >   6   >   9   >   12', 32, '#ffffff'));
-    c.add(makeText(s, cx, cy + 103, 'Vence a partida quem chegar primeiro a 12 pontos.', 17, '#f7f1df'));
-    const rule = (dy: number, text: string): void => {
-      c.add(makeText(s, cx, cy + dy, text, 15, '#f7f1df'));
+    const line = (dy: number, text: string, size = 18, color = '#f7f1df'): void => {
+      c.add(makeText(s, cx, cy + dy, text, size, color));
     };
-    rule(137, 'Correr: você pode sair da mão a qualquer momento (exceto mão de onze/ferro);');
-    rule(161, 'suas cartas não são reveladas e seu parceiro continua jogando.');
-    rule(185, 'Não dá para correr enquanto há um pedido de truco: responda a ele.');
-    rule(209, 'Se os dois da dupla correrem, a outra dupla ganha os pontos em jogo.');
+    line(-170, 'Na sua vez: compre do monte ou pegue o lixo,', 20);
+    line(-136, 'baixe jogos e termine descartando uma carta.', 20);
+    line(-80, 'Clique nas cartas da mão para selecioná-las.', 18, '#c9b89f');
+    line(-50, 'Clique no monte para comprar e no lixo para pegá-lo.', 18, '#c9b89f');
+    line(-20, '"Baixar" baixa as cartas selecionadas como um jogo novo;', 18, '#c9b89f');
+    line(10, 'clicar num jogo da sua dupla acrescenta as selecionadas.', 18, '#c9b89f');
+    line(40, '"Descartar" joga no lixo a carta selecionada.', 18, '#c9b89f');
+    line(110, 'As regras completas entram aqui em breve.', 16);
     const btn = s.add.container(cx, cy + 250);
     const bg = s.add.graphics();
     bg.fillStyle(0xe39a1c, 1).fillRoundedRect(-70, -22, 140, 44, 12);

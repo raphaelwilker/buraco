@@ -1,5 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { MELD, handCardPositions, meldRowPosition, mortoPositions, opponentHandPositions } from '../src/layout';
+import {
+  BADGE_BOX,
+  CARD_SIZE,
+  MELD,
+  SCALE,
+  SELECT_LIFT,
+  TEXTURE_SCALE,
+  badgePosition,
+  handCardPositions,
+  meldBand,
+  meldRowPosition,
+  mortoPositions,
+  opponentHandPositions,
+  pileBand,
+  type Placement,
+} from '../src/layout';
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Axis-aligned box of a (rotated) card of the player's hand; `lift` raises its top (a selected card). */
+function fanCardBox(p: Placement, lift: number): Box {
+  const w = (CARD_SIZE.width * TEXTURE_SCALE * SCALE.hand) / 2;
+  const h = (CARD_SIZE.height * TEXTURE_SCALE * SCALE.hand) / 2;
+  const a = (Math.abs(p.angle) * Math.PI) / 180;
+  const hw = w * Math.cos(a) + h * Math.sin(a);
+  const hh = w * Math.sin(a) + h * Math.cos(a);
+  return { left: p.x - hw, right: p.x + hw, top: p.y - hh - lift, bottom: p.y + hh };
+}
+
+const overlaps = (a: Box, b: Box): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 const xs = (n: number): number[] => handCardPositions(n).map((p) => p.x);
 const spacing = (n: number): number => {
@@ -71,5 +105,66 @@ describe('mortoPositions', () => {
     expect(mortoPositions(2)).toHaveLength(2);
     expect(mortoPositions(1)).toHaveLength(1);
     expect(mortoPositions(0)).toHaveLength(0);
+  });
+});
+
+describe('fan extents', () => {
+  for (const n of [11, 60]) {
+    it(`${n} cards: every card (tilt included) stays inside the stage width`, () => {
+      for (const p of handCardPositions(n)) {
+        const b = fanCardBox(p, 0);
+        expect(b.left).toBeGreaterThanOrEqual(0);
+        expect(b.right).toBeLessThanOrEqual(1280);
+      }
+    });
+  }
+  it('a selected card does not reach the lowest row of my melds', () => {
+    const top = Math.min(...handCardPositions(60).map((p) => fanCardBox(p, SELECT_LIFT).top));
+    expect(meldRowPosition('mine', 0, 14).y + MELD.cardHeight).toBeLessThan(top);
+  });
+});
+
+describe('badgePosition(0)', () => {
+  const p = badgePosition(0);
+  const badge: Box = { left: p.x - BADGE_BOX.left, right: p.x + BADGE_BOX.right, top: p.y - BADGE_BOX.top, bottom: p.y + BADGE_BOX.bottom };
+  it('is on stage', () => {
+    expect(badge.left).toBeGreaterThanOrEqual(0);
+    expect(badge.right).toBeLessThanOrEqual(1280);
+    expect(badge.top).toBeGreaterThanOrEqual(0);
+    expect(badge.bottom).toBeLessThanOrEqual(720);
+  });
+  for (const n of [11, 60]) {
+    it(`is clear of a ${n}-card fan (selected cards included)`, () => {
+      for (const c of handCardPositions(n)) expect(overlaps(badge, fanCardBox(c, SELECT_LIFT))).toBe(false);
+    });
+  }
+});
+
+describe('meldRowPosition with many melds', () => {
+  const piles = pileBand();
+  for (const total of [9, 12, 16, 20]) {
+    it(`${total} melds per team stay in the team band, clear of the piles`, () => {
+      for (const team of ['mine', 'theirs'] as const) {
+        const band = meldBand(team);
+        for (let i = 0; i < total; i++) {
+          const { y } = meldRowPosition(team, i, 14, total);
+          expect(y).toBeGreaterThanOrEqual(band.top);
+          expect(y + MELD.cardHeight).toBeLessThanOrEqual(band.bottom);
+          const clear = y + MELD.cardHeight <= piles.top || y >= piles.bottom;
+          expect(clear).toBe(true);
+        }
+      }
+    });
+  }
+  it('lines still advance (a later line is never placed on an earlier one)', () => {
+    const a = meldRowPosition('mine', 0, 3, 16);
+    const b = meldRowPosition('mine', 4, 3, 16);
+    expect(a.y - b.y).toBeGreaterThanOrEqual(15);
+    const c = meldRowPosition('theirs', 0, 3, 16);
+    const d = meldRowPosition('theirs', 4, 3, 16);
+    expect(d.y - c.y).toBeGreaterThanOrEqual(15);
+  });
+  it('with up to 8 melds the lines do not overlap (the total does not change the layout)', () => {
+    for (let i = 0; i < 8; i++) expect(meldRowPosition('mine', i, 3, 8)).toEqual(meldRowPosition('mine', i, 3));
   });
 });

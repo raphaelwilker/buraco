@@ -1,4 +1,4 @@
-import { createDeck, type Card, type Rank, type Suit } from '@buraco/engine';
+import { createDeck, viewFor, type Card, type HandState, type MatchState, type PlayerView, type Rank, type Seat, type Suit } from '@buraco/engine';
 
 const SUIT_CODE: Record<string, Suit> = { C: 'clubs', H: 'hearts', S: 'spades', D: 'diamonds' };
 
@@ -18,4 +18,29 @@ export function parse(spec: string): Card[] {
       if (!card) throw new Error(`bad card token: ${tok}`);
       return card;
     });
+}
+
+/** Explicit hand state for tests; unspecified fields get empty/neutral defaults (stock is empty: give one to draw). */
+export function makeHand(partial: Partial<HandState>): HandState {
+  const melds = partial.melds ?? [];
+  return {
+    dealer: 3,
+    turn: 0,
+    stage: 'draw',
+    hands: [[], [], [], []],
+    stock: [],
+    discard: [],
+    mortos: [[], []],
+    mortoTaken: [false, false],
+    melds,
+    nextMeldId: melds.reduce((m, x) => Math.max(m, x.id + 1), 1),
+    result: null,
+    ...partial,
+  };
+}
+
+/** `seat`'s view of a match that is in the middle of `hand`. */
+export function viewOf(hand: HandState, seat: Seat = 0): PlayerView {
+  const state: MatchState = { seed: 0, target: 3000, handNumber: 1, scores: [0, 0], dealer: 3, phase: 'inHand', hand, winner: null };
+  return viewFor(state, seat);
 }
