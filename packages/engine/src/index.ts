@@ -6,3 +6,4 @@ export * from './meld';
 export * from './scoring';
 export * from './validate';
 export * from './hand';
+export * from './match';
