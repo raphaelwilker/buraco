@@ -43,12 +43,12 @@ const spacing = (n: number): number => {
 
 describe('handCardPositions', () => {
   for (const n of [1, 11, 30, 60]) {
-    it(`${n} cards: inside [40,1240], strictly increasing, centred`, () => {
+    it(`${n} cards: centres inside [170,1110], strictly increasing, centred`, () => {
       const v = xs(n);
       expect(v).toHaveLength(n);
       for (const x of v) {
-        expect(x).toBeGreaterThanOrEqual(40);
-        expect(x).toBeLessThanOrEqual(1240);
+        expect(x).toBeGreaterThanOrEqual(170);
+        expect(x).toBeLessThanOrEqual(1110);
       }
       for (let i = 1; i < n; i++) expect(v[i]!).toBeGreaterThan(v[i - 1]!);
       expect(v.reduce((a, b) => a + b, 0) / n).toBeCloseTo(640, 5);
@@ -110,11 +110,12 @@ describe('mortoPositions', () => {
 
 describe('fan extents', () => {
   for (const n of [11, 60]) {
-    it(`${n} cards: every card (tilt included) stays inside the stage width`, () => {
+    it(`${n} cards: every card (tilt included) stays inside the stage`, () => {
       for (const p of handCardPositions(n)) {
         const b = fanCardBox(p, 0);
         expect(b.left).toBeGreaterThanOrEqual(0);
         expect(b.right).toBeLessThanOrEqual(1280);
+        expect(b.bottom).toBeLessThanOrEqual(720);
       }
     });
   }

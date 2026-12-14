@@ -83,7 +83,7 @@ export class TableScene extends Phaser.Scene {
       this.latest = u.view;
       this.awaitingUpdate = false;
       this.ctx.selected.clear(); // the selection never outlives an update
-      // Events drive the screen one by one (Task 13 animates them); the view gates input and reconciles at idle.
+      // Events animate one by one; input stays off until the queue is idle, when the view is reconciled.
       for (const e of u.events) this.queue.enqueue(() => playEvent(this, e, this.ctx));
       if (u.view.phase === 'matchOver') this.transport.stop();
       if (!this.queue.busy) this.settle();
@@ -248,6 +248,12 @@ export class TableScene extends Phaser.Scene {
       // What a selection would allow (lets a check search for legal moves before clicking them).
       states: (sel: number[]) => (this.latest ? buttonStates(this.latest, sel) : null),
       canExtend: (sel: number[], meldId: number) => !!this.latest && extendAction(this.latest, sel, meldId) !== null,
+      // Slows every tween and timer (e.g. 0.05) so a check can capture frames in the middle of a flight.
+      slow: (f: number) => {
+        this.tweens.timeScale = f;
+        this.time.timeScale = f;
+      },
+      summaryShown: () => this.ctx.summary !== null && this.ctx.summary.active,
     };
   }
 }

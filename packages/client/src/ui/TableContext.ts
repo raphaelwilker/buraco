@@ -97,6 +97,8 @@ export class TableContext {
   display: DisplayState = emptyDisplay();
   /** Ids of the selected cards of the viewer's hand. */
   selected = new Set<number>();
+  /** The end-of-hand score panel, up from handEnded until the next deal. */
+  summary: Phaser.GameObjects.Container | null = null;
   readonly sprites: CardSprites;
   private stock: DeckPile | null = null;
   private stockKey = '';
@@ -192,6 +194,11 @@ export class TableContext {
     if (places.length === this.mortos.length) return;
     for (const m of this.mortos) m.destroy();
     this.mortos = places.map((p) => new DeckPile(this.scene, p.x, p.y, 11, SCALE.morto, p.angle).setDepth(DEPTH.morto));
+  }
+
+  /** The morto piles on the table (animated when the hand is dealt). */
+  mortoPiles(): readonly DeckPile[] {
+    return this.mortos;
   }
 
   renderHud(): void {

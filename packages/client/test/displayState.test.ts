@@ -9,7 +9,8 @@ import {
   type GameEvent,
   type MatchState,
 } from '@buraco/engine';
-import { applyEvent, emptyDisplay, fromView, matchesView } from '../src/displayState';
+import { applyEvent, emptyDisplay, fromView, matchesView, type DisplayState } from '../src/displayState';
+import { EventQueue } from '../src/eventQueue';
 import { parse } from './helpers';
 
 describe('applyEvent', () => {
@@ -76,5 +77,51 @@ describe('display state follows the engine', () => {
     expect(matchesView(display, view)).toBe(true);
     const r = reduce(state, { type: 'draw', seat: state.hand.turn });
     expect(matchesView(display, viewFor(r.state, 0))).toBe(false);
+  });
+});
+
+describe('events queued faster than they play', () => {
+  /** Hand order is display-only (the UI sorts it): normalise it before comparing whole states. */
+  const normal = (d: DisplayState): DisplayState => ({
+    ...d,
+    hands: d.hands.map((h) => (h ? [...h].sort((a, b) => a.id - b.id) : null)),
+  });
+
+  it('two actions enqueued before the queue drains end on the display fromView builds', async () => {
+    for (const seed of [1, 7]) {
+      const rng = mulberry32(seed);
+      const m = createMatch({ seed, target: 600 });
+      let state = m.state;
+      let display = emptyDisplay();
+      const queue = new EventQueue();
+      const idle = (): Promise<void> => new Promise((resolve) => queue.onIdle(resolve));
+      // Each task yields to a timer first, like an animation would, so later updates arrive while it is busy.
+      const push = (events: GameEvent[]): void => {
+        for (const e of events)
+          queue.enqueue(async () => {
+            await new Promise((r) => setTimeout(r, 0));
+            display = applyEvent(display, filterEvent(e, 0));
+          });
+      };
+      push(m.events);
+      let checks = 0;
+      for (let i = 0; i < 4000 && state.phase !== 'matchOver'; i += 2) {
+        // Two actions back to back: the second batch is queued while the first is still playing.
+        for (let k = 0; k < 2 && state.phase !== 'matchOver'; k++) {
+          const action = state.phase === 'handOver' ? ({ type: 'nextHand' } as const) : chooseAction(state.hand, state.hand.turn, rng);
+          const r = reduce(state, action);
+          state = r.state;
+          push(r.events);
+        }
+        expect(queue.busy).toBe(true);
+        await idle();
+        const view = viewFor(state, 0);
+        expect(normal(display)).toEqual(normal(fromView(view)));
+        expect(matchesView(display, view)).toBe(true);
+        checks++;
+      }
+      expect(state.phase).toBe('matchOver');
+      expect(checks).toBeGreaterThan(50);
+    }
   });
 });

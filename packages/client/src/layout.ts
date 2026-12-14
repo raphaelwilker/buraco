@@ -57,7 +57,7 @@ export function cardTextureKey(card: { rank: Rank; suit: Suit }): string {
  * Player's hand: x range of the fan centres and baseline. The range leaves both bottom corners free (the seat-0
  * badge sits in the left one) and keeps a 60-card fan, tilted edges included, inside the stage.
  */
-export const HAND = { x: 640, y: 640, minX: 170, maxX: 1110, maxSpacing: 70, arc: 10, maxTilt: 20 } as const;
+export const HAND = { x: 640, y: 636, minX: 170, maxX: 1110, maxSpacing: 70, arc: 8, maxTilt: 10 } as const;
 /** How far a selected card of the player's hand rises. */
 export const SELECT_LIFT = 20;
 
