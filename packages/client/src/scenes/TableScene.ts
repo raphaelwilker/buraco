@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { PlayerAction, PlayerView, Seat, Team } from '@buraco/engine';
+import { markScene } from '../devHooks';
 import { matchesView } from '../displayState';
 import { EventQueue } from '../eventQueue';
 import { buttonStates, discardAction, drawAction, extendAction, meldAction, takeDiscardAction } from '../inputMapping';
@@ -7,6 +8,7 @@ import { BUTTONS, badgePosition, discardPos, stockPos } from '../layout';
 import { LocalTransport } from '../localTransport';
 import { isAllBots, isFastMode, matchTarget, newMatchSeed } from '../session';
 import type { GameTransport, SendResult } from '../transport';
+import type { EndData } from './EndScene';
 import { ActionButtons } from '../ui/ActionButtons';
 import { playEvent, zeroDurations } from '../ui/animations';
 import { HandView } from '../ui/HandView';
@@ -37,6 +39,9 @@ export class TableScene extends Phaser.Scene {
   private seats: SeatDisplay = LOCAL_SEATS;
   private sentLog: PlayerAction[] = [];
   private ending = false;
+  private seed = 0;
+  /** Each finished hand's points, by engine team. */
+  private handTotals: Array<[number, number]> = [];
 
   constructor() {
     super('Table');
@@ -50,6 +55,8 @@ export class TableScene extends Phaser.Scene {
     this.awaitingUpdate = false;
     this.ending = false;
     this.sentLog = [];
+    this.handTotals = [];
+    this.seed = data?.seed ?? newMatchSeed();
     this.humanSeat = isAllBots() ? null : 0;
     const viewer: Seat = this.humanSeat ?? 0;
     this.seats = this.humanSeat === null ? ALL_BOT_SEATS : LOCAL_SEATS;
@@ -73,7 +80,7 @@ export class TableScene extends Phaser.Scene {
     applySoundSetting(this);
 
     this.transport = new LocalTransport({
-      seed: data?.seed ?? newMatchSeed(),
+      seed: this.seed,
       humanSeat: this.humanSeat,
       target: matchTarget(),
       ...(fast ? { botDelayMs: 0, nextHandDelayMs: 0 } : {}),
@@ -84,6 +91,7 @@ export class TableScene extends Phaser.Scene {
       this.latest = u.view;
       this.awaitingUpdate = false;
       this.ctx.selected.clear(); // the selection never outlives an update
+      for (const e of u.events) if (e.type === 'handEnded') this.handTotals.push([e.result.scores[0].total, e.result.scores[1].total]);
       // Events animate one by one; input stays off until the queue is idle, when the view is reconciled.
       for (const e of u.events) this.queue.enqueue(() => playEvent(this, e, this.ctx));
       if (u.view.phase === 'matchOver') this.transport.stop();
@@ -91,6 +99,7 @@ export class TableScene extends Phaser.Scene {
       else this.refreshInput();
     });
     this.exposeDebug();
+    markScene('Table');
     this.transport.start();
   }
 
@@ -101,6 +110,20 @@ export class TableScene extends Phaser.Scene {
     if (!matchesView(this.ctx.display, view)) this.ctx.rebuild(view);
     else this.ctx.render();
     this.refreshInput();
+    if (view.phase === 'matchOver' && view.winner !== null) this.goToEnd(view.winner, view.scores);
+  }
+
+  /** The match is over and every animation has played: show the final table briefly, then the end scene. */
+  private goToEnd(winner: Team, scores: [number, number]): void {
+    if (this.ending) return;
+    this.ending = true;
+    this.transport.stop();
+    const data: EndData = { winner, scores: [...scores], hands: this.handTotals.map((h) => [...h]), seed: this.seed };
+    const go = (): void => {
+      this.scene.start('End', data);
+    };
+    if (isFastMode()) go();
+    else this.time.delayedCall(1400, go);
   }
 
   private teardown(): void {

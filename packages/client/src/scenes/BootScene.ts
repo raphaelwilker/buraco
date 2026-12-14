@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { RANKS, SUITS } from '@buraco/engine';
 import type { Rank, Suit } from '@buraco/engine';
 import { loadAudio } from '../ui/sfx';
-import { newMatchSeed } from '../session';
+import { isAutostart, newMatchSeed } from '../session';
 import { CARD_BACK_KEY, CARD_PAD, CARD_SIZE, SHADOW_KEY, SHADOW_MARGIN, TEXTURE_SCALE, cardTextureKey } from '../layout';
 
 const GLYPH: Record<Suit, string> = { clubs: '♣', hearts: '♥', spades: '♠', diamonds: '♦' };
@@ -104,7 +104,8 @@ export class BootScene extends Phaser.Scene {
     for (const suit of SUITS) for (const rank of RANKS) this.makeFace(rank, suit); // textures are per value; sprites per Card.id
     this.makeBack();
     this.makeShadow();
-    this.scene.start('Table', { mode: 'local', seed: newMatchSeed() }); // Task 14: Boot goes to Menu
+    if (isAutostart()) this.scene.start('Table', { mode: 'local', seed: newMatchSeed() });
+    else this.scene.start('Menu');
   }
 
   /**

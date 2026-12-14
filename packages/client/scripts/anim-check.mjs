@@ -69,13 +69,12 @@ const idle = (page, timeout = 30000) => page.waitForFunction(() => !window.__bur
 // (4) fast mode, bots in every seat: a whole match to the end
 {
   const page = await open('autostart=1&seed=1&fast=1&bots=all');
-  await page.waitForFunction(() => window.__buraco.view().phase === 'matchOver' && !window.__buraco.busy(), null, {
-    timeout: 120000,
-    polling: 250,
-  });
-  const fin = await page.evaluate(() => ({ v: window.__buraco.view(), d: window.__buraco.display(), hud: window.__buraco.hudScores() }));
-  console.log('match over: view scores', fin.v.scores, 'display', fin.d.scores, 'hud', fin.hud, 'winner', fin.v.winner);
-  if (fin.d.phase !== 'matchOver' || String(fin.v.scores[0]) !== fin.hud[0]) errors.push('fast match did not end cleanly');
+  // The table hands over to the end scene once the last animation has played.
+  await page.waitForFunction(() => window.__buracoScene === 'End', null, { timeout: 120000, polling: 250 });
+  const fin = await page.evaluate(() => ({ v: window.__buraco.view(), d: window.__buraco.display(), end: window.__buracoEnd }));
+  console.log('match over: view scores', fin.v.scores, 'end screen', fin.end.scores, 'winner', fin.v.winner);
+  if (fin.d.phase !== 'matchOver' || fin.d.scores.join() !== fin.v.scores.join() || fin.end.scores.join() !== fin.v.scores.join() || fin.end.winner !== fin.v.winner)
+    errors.push('fast match did not end cleanly');
   await page.screenshot({ path: `${SHOTS}/fast-end.png` });
   await page.close();
 }

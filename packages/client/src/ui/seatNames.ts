@@ -1,4 +1,4 @@
-import type { Seat } from '@buraco/engine';
+import type { Seat, Team } from '@buraco/engine';
 
 /** Names and bot flags of the four seats, in screen order (index 0 = whoever looks at the screen). */
 export interface SeatDisplay {
@@ -16,3 +16,8 @@ export const LOCAL_SEATS: SeatDisplay = { names: ['Juca', 'Bot 2', 'Bot 3', 'Bot
 
 /** Every seat played by a bot (`?bots=all`). */
 export const ALL_BOT_SEATS: SeatDisplay = { names: ['Bot 1', 'Bot 2', 'Bot 3', 'Bot 4'], bots: [true, true, true, true] };
+
+/** End screen headline; `winner` is the engine team (seat 0, the viewer, is on team 0). `names` is kept for named lines later. */
+export function victoryText(winner: Team, _names: readonly string[]): string {
+  return winner === 0 ? 'Vocês venceram!' : 'Os adversários venceram!';
+}

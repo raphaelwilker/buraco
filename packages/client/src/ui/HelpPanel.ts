@@ -4,6 +4,29 @@ import { makeText } from './text';
 
 const DEPTH = 600;
 
+/** The rules (design spec, "Regras"), short and in pt-BR: [title, body] per section, in two columns. */
+const HELP_COLUMNS: Array<Array<[string, string]>> = [
+  [
+    ['A mesa', '2 baralhos, 104 cartas, sem coringas de baralho. Você e o Bot 3 jogam contra o Bot 2 e o Bot 4. Cada um recebe 11 cartas; há 2 mortos de 11 e o resto é o monte. O lixo começa vazio.'],
+    ['Na sua vez', 'Compre do monte ou pegue o lixo, baixe jogos se quiser e termine descartando uma carta.'],
+    [
+      'Como clicar',
+      'Clique nas cartas da mão para selecioná-las. Monte: compra. Lixo: com 2 ou mais selecionadas, forma jogo novo com o topo; sem seleção, o topo vai para um jogo da dupla. "Baixar" baixa a seleção como jogo novo; clicar num jogo da dupla acrescenta a seleção. "Descartar" joga no lixo a carta selecionada.',
+    ],
+    [
+      'Jogos',
+      'Trinca: 3 ou mais cartas do mesmo valor. Sequência: 3 ou mais cartas seguidas do mesmo naipe (A-2-3 ou Q-K-A; K-A-2 não vale). O 2 é coringa, no máximo 1 por jogo; o 2 do naipe na sua posição na sequência é carta normal. Os jogos são da dupla.',
+    ],
+  ],
+  [
+    ['Buraco', 'Jogo com 7 ou mais cartas. Limpo (sem coringa) vale 200, sujo 100, e o real (sequência limpa do A ao A, 14 cartas) vale 500.'],
+    ['Lixo fechado', 'Só pega o lixo quem usa a carta do topo na mesma jogada: jogo novo com 2 ou mais cartas da mão, ou acréscimo a um jogo da dupla. Leva o lixo inteiro. Topo 2 não se pega.'],
+    ['Morto', 'Quem fica sem cartas pega o morto da dupla e continua jogando. Dupla que não pegou o morto perde 100 no fim da mão.'],
+    ['Bater', 'Só bate a dupla que já pegou o morto e tem ao menos 1 buraco, descartando a última carta ou baixando tudo. Bater vale +100. Se o monte acaba, a mão termina sem batida.'],
+    ['Pontos', 'Ás 15, 2 vale 20, 3 a 7 valem 5, 8 a K valem 10. Cartas nos jogos somam; as que sobram na mão descontam. Vence a dupla que chegar a 3000 pontos com mais pontos que a outra; empatou, joga-se mais uma mão.'],
+  ],
+];
+
 /** Modal help (how to play). Fully destroyed on close. */
 export class HelpPanel {
   private container: Phaser.GameObjects.Container | null = null;
@@ -33,8 +56,8 @@ export class HelpPanel {
     blocker.setInteractive();
     blocker.on('pointerdown', () => this.close());
     c.add(blocker);
-    const w = 700;
-    const h = 570;
+    const w = 1080;
+    const h = 680;
     const cx = STAGE.width / 2;
     const cy = STAGE.height / 2;
     const g = s.add.graphics();
@@ -44,19 +67,20 @@ export class HelpPanel {
     c.add(g);
     const panelHit = s.add.rectangle(cx, cy, w, h, 0x000000, 0).setInteractive();
     c.add(panelHit);
-    c.add(makeText(s, cx, cy - 250, 'Como jogar', 34, '#ffd24a'));
-    const line = (dy: number, text: string, size = 18, color = '#f7f1df'): void => {
-      c.add(makeText(s, cx, cy + dy, text, size, color));
-    };
-    line(-170, 'Na sua vez: compre do monte ou pegue o lixo,', 20);
-    line(-136, 'baixe jogos e termine descartando uma carta.', 20);
-    line(-80, 'Clique nas cartas da mão para selecioná-las.', 18, '#c9b89f');
-    line(-50, 'Clique no monte para comprar e no lixo para pegá-lo.', 18, '#c9b89f');
-    line(-20, '"Baixar" baixa as cartas selecionadas como um jogo novo;', 18, '#c9b89f');
-    line(10, 'clicar num jogo da sua dupla acrescenta as selecionadas.', 18, '#c9b89f');
-    line(40, '"Descartar" joga no lixo a carta selecionada.', 18, '#c9b89f');
-    line(110, 'As regras completas entram aqui em breve.', 16);
-    const btn = s.add.container(cx, cy + 250);
+    c.add(makeText(s, cx, cy - h / 2 + 34, 'Como jogar', 30, '#ffd24a'));
+    const colWidth = w / 2 - 50;
+    HELP_COLUMNS.forEach((sections, i) => {
+      const x = cx - w / 2 + 34 + i * (w / 2 - 10);
+      let y = cy - h / 2 + 66;
+      for (const [title, body] of sections) {
+        c.add(makeText(s, x, y, title, 18, '#ffd24a').setOrigin(0, 0));
+        y += 25;
+        const t = makeText(s, x, y, body, 16, '#f7f1df', { fontStyle: 'normal', wordWrap: { width: colWidth }, lineSpacing: 2 }).setOrigin(0, 0);
+        c.add(t);
+        y += t.height + 12;
+      }
+    });
+    const btn = s.add.container(cx, cy + h / 2 - 36);
     const bg = s.add.graphics();
     bg.fillStyle(0xe39a1c, 1).fillRoundedRect(-70, -22, 140, 44, 12);
     bg.lineStyle(2, 0xffffff, 0.4).strokeRoundedRect(-70, -22, 140, 44, 12);
