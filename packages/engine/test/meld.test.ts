@@ -57,6 +57,12 @@ describe('resolveMeld: canastra', () => {
     expect(r.kind).toBe('set');
     expect(r.canastra).toBe('clean');
   });
+  it('seven 2s: a set of 2s has no wild, so it is a clean canastra', () => {
+    const r = resolveMeld(parse("2H 2S 2D 2C 2H' 2S' 2D'"))!;
+    expect(r.kind).toBe('set');
+    expect(r.wildId).toBeNull();
+    expect(r.canastra).toBe('clean');
+  });
 });
 
 describe('resolveMeld: invalid melds', () => {

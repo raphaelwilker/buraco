@@ -12,6 +12,11 @@ export interface MatchState {
   phase: 'inHand' | 'handOver' | 'matchOver';
   hand: HandState;
   winner: Team | null;
+  /**
+   * Deals every hand when injected (`createMatch({ shuffler })`); absent = `seededShuffler(seed + handNumber)`.
+   * A function, so a state that holds one cannot be structuredCloned or serialised.
+   */
+  shuffler?: Shuffler;
 }
 
 export class IllegalActionError extends Error {
@@ -46,6 +51,7 @@ export function createMatch(opts: {
     phase: 'inHand',
     hand,
     winner: null,
+    ...(opts.shuffler ? { shuffler: opts.shuffler } : {}),
   };
   return { state, events: [startedEvent(hand, [...scores])] };
 }
@@ -55,7 +61,7 @@ export function reduce(state: MatchState, action: Action): { state: MatchState; 
     if (state.phase !== 'handOver') throw new IllegalActionError('nextHand only after a hand ends');
     const dealer = ((state.dealer + 1) % 4) as Seat;
     const handNumber = state.handNumber + 1;
-    const hand = dealHand(dealer, seededShuffler(state.seed + handNumber));
+    const hand = dealHand(dealer, state.shuffler ?? seededShuffler(state.seed + handNumber));
     const next: MatchState = { ...state, handNumber, dealer, phase: 'inHand', hand };
     return { state: next, events: [startedEvent(hand, [...state.scores])] };
   }

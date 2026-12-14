@@ -9,6 +9,7 @@ import { LocalTransport } from '../localTransport';
 import { isAllBots, isFastMode, matchTarget, newMatchSeed } from '../session';
 import type { GameTransport, SendResult } from '../transport';
 import type { EndData } from './EndScene';
+import { debugSetup } from '../debugStates';
 import { ActionButtons } from '../ui/ActionButtons';
 import { playEvent, zeroDurations } from '../ui/animations';
 import { HandView } from '../ui/HandView';
@@ -83,6 +84,8 @@ export class TableScene extends Phaser.Scene {
       seed: this.seed,
       humanSeat: this.humanSeat,
       target: matchTarget(),
+      // Dev checks only (`?debug=bighand`); the DEV guard drops this from production builds.
+      prepare: import.meta.env.DEV ? debugSetup(new URLSearchParams(window.location.search).get('debug')) : undefined,
       ...(fast ? { botDelayMs: 0, nextHandDelayMs: 0 } : {}),
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
@@ -260,6 +263,13 @@ export class TableScene extends Phaser.Scene {
       selected: () => this.selection,
       handOrder: () => this.ctx.hands.get(0)!.shown.map((c) => c.id),
       cardPoint: point,
+      // Screen rectangle of a card sprite (includes the texture's transparent pad).
+      cardBounds: (id: number) => {
+        const im = this.ctx.sprites.get(id);
+        if (!im) return null;
+        const b = im.getBounds();
+        return { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+      },
       stockPoint: () => ({ ...stockPos }),
       discardPoint: () => ({ ...discardPos }),
       buttonPoints: () => ({ meld: { ...BUTTONS.meld }, discard: { ...BUTTONS.discard } }),

@@ -92,6 +92,8 @@ protocolo prontos para a fase 2, que terá o próprio documento de design.
   do K (Q-K-A); não existe K-A-2.
 - Cada jogo tem no máximo **1 coringa**. O 2 do naipe da sequência, na sua posição natural,
   é carta natural e não conta como coringa. *[minha escolha]*
+- Exceção: uma trinca só de 2 (por exemplo 2♥ 2♠ 2♣) é permitida e conta como jogo limpo,
+  pois nenhum 2 ali faz papel de coringa; com 7 ou mais, é buraco limpo. *[minha escolha]*
 - Os jogos pertencem à dupla: qualquer um da dupla pode acrescentar cartas a qualquer
   jogo da dupla. Não se acrescenta a jogos do adversário.
 - Dois jogos iguais na mesa são permitidos (dois baralhos).

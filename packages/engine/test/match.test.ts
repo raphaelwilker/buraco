@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { dealHand } from '../src/hand';
 import { resolveMeld } from '../src/meld';
+import { seededShuffler } from '../src/shuffler';
+import type { Card, Shuffler } from '../src/types';
 import { IllegalActionError, createMatch, isLegal, reduce, type MatchState } from '../src/match';
 import { scoreHand } from '../src/scoring';
 import { makeHand, parse } from './helpers';
@@ -7,8 +10,8 @@ import { makeHand, parse } from './helpers';
 const KC = parse('KC')[0]!;
 
 /** A match whose hand ends (stockOut) on seat 0's discard; returns the hand totals. */
-function nearEnd(initialScores: [number, number], target = 3000) {
-  const base = createMatch({ seed: 1, target, initialScores }).state;
+function nearEnd(initialScores: [number, number], target = 3000, shuffler?: Shuffler) {
+  const base = createMatch({ seed: 1, target, initialScores, shuffler }).state;
   const meld = { id: 1, team: 0 as const, ...resolveMeld(parse('5H 6H 7H'))! };
   const hand = makeHand({
     stage: 'play',
@@ -63,6 +66,23 @@ describe('reduce', () => {
     expect(r.state.handNumber).toBe(2);
     expect(r.state.scores).toEqual(over.scores);
     expect(r.events[0]!.type).toBe('handStarted');
+  });
+  it('nextHand deals with the injected shuffler', () => {
+    const calls: number[] = [];
+    const reversed = (deck: readonly Card[]): Card[] => {
+      calls.push(deck.length);
+      return [...deck].reverse();
+    };
+    const { state } = nearEnd([0, 0], 3000, reversed);
+    const over = reduce(state, discard).state;
+    const r = reduce(over, { type: 'nextHand' });
+    expect(calls).toEqual([104, 104]); // hand 1 (createMatch) and hand 2
+    expect(r.state.hand).toEqual(dealHand(0, reversed));
+  });
+  it('nextHand without an injected shuffler stays seeded and deterministic', () => {
+    const hand2 = () => reduce(reduce(nearEnd([0, 0]).state, discard).state, { type: 'nextHand' }).state.hand;
+    expect(hand2()).toEqual(hand2());
+    expect(hand2()).toEqual(dealHand(0, seededShuffler(1 + 2)));
   });
   it('ends the match at 3000 with strictly higher score', () => {
     const { state, t } = nearEnd([0, 0]);

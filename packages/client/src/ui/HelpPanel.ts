@@ -15,14 +15,14 @@ const HELP_COLUMNS: Array<Array<[string, string]>> = [
     ],
     [
       'Jogos',
-      'Trinca: 3 ou mais cartas do mesmo valor. Sequência: 3 ou mais cartas seguidas do mesmo naipe (A-2-3 ou Q-K-A; K-A-2 não vale). O 2 é coringa, no máximo 1 por jogo; o 2 do naipe na sua posição na sequência é carta normal. Os jogos são da dupla.',
+      'Trinca: 3 ou mais cartas do mesmo valor. Sequência: 3 ou mais cartas seguidas do mesmo naipe (A-2-3 ou Q-K-A; K-A-2 não vale). O 2 é coringa, no máximo 1 por jogo; o 2 do naipe na sua posição na sequência é carta normal. Exceção: uma trinca só de 2 é permitida e conta como jogo limpo. Os jogos são da dupla.',
     ],
   ],
   [
     ['Buraco', 'Jogo com 7 ou mais cartas. Limpo (sem coringa) vale 200, sujo 100, e o real (sequência limpa do A ao A, 14 cartas) vale 500.'],
     ['Lixo fechado', 'Só pega o lixo quem usa a carta do topo na mesma jogada: jogo novo com 2 ou mais cartas da mão, ou acréscimo a um jogo da dupla. Leva o lixo inteiro. Topo 2 não se pega.'],
-    ['Morto', 'Quem fica sem cartas pega o morto da dupla e continua jogando. Dupla que não pegou o morto perde 100 no fim da mão.'],
-    ['Bater', 'Só bate a dupla que já pegou o morto e tem ao menos 1 buraco, descartando a última carta ou baixando tudo. Bater vale +100. Se o monte acaba, a mão termina sem batida.'],
+    ['Morto', 'Quem fica sem cartas pega o morto da dupla e continua jogando. Dupla que não pegou o morto perde 100 no fim da mão. Depois que a dupla pegou o morto, enquanto não tiver buraco, uma jogada não pode deixar menos de 2 cartas na mão e a última carta não pode ser descartada.'],
+    ['Bater', 'Só bate a dupla que já pegou o morto e tem ao menos 1 buraco, descartando a última carta ou baixando tudo. Bater vale +100. Se o monte acabar e quem joga não puder comprar nem pegar o lixo, a mão termina sem batida.'],
     ['Pontos', 'Ás 15, 2 vale 20, 3 a 7 valem 5, 8 a K valem 10. Cartas nos jogos somam; as que sobram na mão descontam. Vence a dupla que chegar a 3000 pontos com mais pontos que a outra; empatou, joga-se mais uma mão.'],
   ],
 ];
@@ -74,10 +74,10 @@ export class HelpPanel {
       let y = cy - h / 2 + 66;
       for (const [title, body] of sections) {
         c.add(makeText(s, x, y, title, 18, '#ffd24a').setOrigin(0, 0));
-        y += 25;
-        const t = makeText(s, x, y, body, 16, '#f7f1df', { fontStyle: 'normal', wordWrap: { width: colWidth }, lineSpacing: 2 }).setOrigin(0, 0);
+        y += 23;
+        const t = makeText(s, x, y, body, 16, '#f7f1df', { fontStyle: 'normal', wordWrap: { width: colWidth }, lineSpacing: 0 }).setOrigin(0, 0);
         c.add(t);
-        y += t.height + 12;
+        y += t.height + 8;
       }
     });
     const btn = s.add.container(cx, cy + h / 2 - 36);

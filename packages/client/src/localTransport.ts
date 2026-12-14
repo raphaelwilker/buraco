@@ -23,6 +23,8 @@ export interface LocalTransportOptions {
   nextHandDelayMs?: number;
   initialScores?: [number, number];
   target?: number;
+  /** Dev checks only: rewrites the freshly created match (e.g. a forced 60-card hand). */
+  prepare?: (state: MatchState) => MatchState;
 }
 
 /** Engine + bots running in the browser. Seat `humanSeat` is the human; every other seat is a bot. */
@@ -45,8 +47,8 @@ export class LocalTransport implements GameTransport {
     this.nextHandDelayMs = opts.nextHandDelayMs ?? 1800;
     this.botRng = mulberry32((opts.seed ^ 0x9e3779b9) >>> 0);
     const m = createMatch({ seed: opts.seed, initialScores: opts.initialScores, target: opts.target });
-    this.state = m.state;
-    this.startEvents = m.events;
+    this.state = opts.prepare ? opts.prepare(m.state) : m.state;
+    this.startEvents = opts.prepare ? m.events.map((e) => (e.type === 'handStarted' ? { ...e, hands: [this.state.hand.hands[0]!, null, null, null] } : e)) : m.events;
   }
 
   onUpdate(cb: (u: GameUpdate) => void): void {

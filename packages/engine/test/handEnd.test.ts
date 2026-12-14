@@ -26,6 +26,22 @@ describe('hand end by empty stock', () => {
     ]);
   });
 
+  it('a discard that takes the morto still ends the hand when the stock is empty and the next seat cannot use the lixo', () => {
+    const C4 = parse('4C')[0]!;
+    const mortoA = parse('AS 3S 4S 5S 6S 7S 8S 9S 10S JS QS');
+    const mortoB = parse("AS' 3S' 4S' 5S' 6S' 7S' 8S' 9S' 10S' JS' QS'");
+    const s = makeHand({ stage: 'play', stock: [], mortos: [mortoA, mortoB], hands: [[C4], parse('9D 5S'), [], []] });
+    const { state, events } = applyAction(s, { type: 'discard', seat: 0, cardId: C4.id });
+    expect(events.map((e) => e.type)).toEqual(['discarded', 'mortoTaken', 'handEnded']);
+    expect(state.mortoTaken).toEqual([true, false]);
+    expect(ids(state.hands[0]!)).toEqual(ids(mortoA));
+    expect(state.result!.reason).toBe('stockOut');
+    expect(state.result!.seat).toBeNull();
+    expect(state.result!.scores[0].morto).toBe(0);
+    expect(state.result!.scores[1].morto).toBe(-100);
+    expect(state.result!.scores[0].bater).toBe(0);
+  });
+
   it('continues when the next seat can use the discard top', () => {
     const s = makeHand({ stage: 'play', stock: [], hands: [parse('5C KC 9S'), parse('QC JC 4S'), [], []] });
     const { state } = applyAction(s, { type: 'discard', seat: 0, cardId: KC.id });
