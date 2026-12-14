@@ -1,9 +1,8 @@
 import Phaser from 'phaser';
 import type { HandResult, HandScore, Team } from '@buraco/engine';
-import { STAGE } from '../layout';
+import { OVERLAY_DEPTH, STAGE } from '../layout';
 import { makeText } from './text';
 
-const DEPTH = 500;
 const PANEL = { width: 440, height: 318 } as const;
 
 export interface SummaryRow {
@@ -60,5 +59,5 @@ export function showHandSummary(
     items.push(makeText(scene, -w / 2 + 24, y, r.label, 16, color).setOrigin(0, 0.5));
     for (const [k, x] of [colMine, colTheirs].entries()) items.push(makeText(scene, x, y, String(r.values[k]), last ? 18 : 16, color));
   });
-  return scene.add.container(STAGE.width / 2, STAGE.height / 2, items).setDepth(DEPTH);
+  return scene.add.container(STAGE.width / 2, STAGE.height / 2, items).setDepth(OVERLAY_DEPTH.summary);
 }

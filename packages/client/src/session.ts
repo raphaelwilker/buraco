@@ -26,6 +26,12 @@ export function newMatchSeed(): number {
   return Math.floor(Math.random() * 0x7fffffff) >>> 0;
 }
 
+/** `?target=N` ends the match at N points instead of 3000 (dev checks reach the match end quickly). */
+export function matchTarget(): number | undefined {
+  const n = Number(param('target'));
+  return param('target') !== null && Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
 /** `?bots=all` puts bots in every seat (the table shows seat 0's view); used by dev checks. */
 export function isAllBots(): boolean {
   return param('bots') === 'all';

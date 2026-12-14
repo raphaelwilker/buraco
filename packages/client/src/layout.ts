@@ -1,6 +1,8 @@
 import type { Rank, Seat, Suit } from '@buraco/engine';
 
 export const STAGE = { width: 1280, height: 720 } as const;
+/** Overlays over the table: the end-of-hand panel above the HUD (450), banners above that, the help panel (600) on top. */
+export const OVERLAY_DEPTH = { summary: 500, banner: 550 } as const;
 export const CARD_BACK_KEY = 'card-back';
 /** Logical card size in stage pixels at scale 1 (the textures are baked at TEXTURE_SCALE times this). */
 export const CARD_SIZE = { width: 96, height: 136 } as const;

@@ -5,7 +5,7 @@ import { EventQueue } from '../eventQueue';
 import { buttonStates, discardAction, drawAction, extendAction, meldAction, takeDiscardAction } from '../inputMapping';
 import { BUTTONS, badgePosition, discardPos, stockPos } from '../layout';
 import { LocalTransport } from '../localTransport';
-import { isAllBots, isFastMode, newMatchSeed } from '../session';
+import { isAllBots, isFastMode, matchTarget, newMatchSeed } from '../session';
 import type { GameTransport, SendResult } from '../transport';
 import { ActionButtons } from '../ui/ActionButtons';
 import { playEvent, zeroDurations } from '../ui/animations';
@@ -75,6 +75,7 @@ export class TableScene extends Phaser.Scene {
     this.transport = new LocalTransport({
       seed: data?.seed ?? newMatchSeed(),
       humanSeat: this.humanSeat,
+      target: matchTarget(),
       ...(fast ? { botDelayMs: 0, nextHandDelayMs: 0 } : {}),
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
@@ -254,6 +255,12 @@ export class TableScene extends Phaser.Scene {
         this.time.timeScale = f;
       },
       summaryShown: () => this.ctx.summary !== null && this.ctx.summary.active,
+      summaryDepth: () => (this.ctx.summary?.active ? this.ctx.summary.depth : null),
+      // Texts drawn above the table (banners, overlays): what a check needs to see which is on top.
+      overlayTexts: () =>
+        this.children.list
+          .filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text && o.depth >= 500 && o.visible)
+          .map((t) => ({ text: t.text, depth: t.depth, alpha: t.alpha })),
     };
   }
 }

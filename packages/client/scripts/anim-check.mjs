@@ -80,6 +80,25 @@ const idle = (page, timeout = 30000) => page.waitForFunction(() => !window.__bur
   await page.close();
 }
 
+// (5) normal speed, match to 1 point: the match-end banner must show above the end-of-hand panel
+{
+  const page = await open('autostart=1&seed=1&bots=all&target=1');
+  const handle = await page.waitForFunction(
+    () => {
+      const t = window.__buraco.overlayTexts().find((o) => (o.text === 'Vitória!' || o.text === 'Derrota') && o.alpha > 0.9);
+      return t ? { banner: t, summary: window.__buraco.summaryDepth() } : null;
+    },
+    null,
+    { timeout: 300000, polling: 100 },
+  );
+  const top = await handle.jsonValue();
+  console.log('match-end banner:', JSON.stringify(top));
+  await page.screenshot({ path: `${SHOTS}/match-end-banner.png` });
+  if (top.summary === null) errors.push('match end: the hand summary panel is not up');
+  else if (top.banner.depth <= top.summary) errors.push(`match end: banner depth ${top.banner.depth} under panel ${top.summary}`);
+  await page.close();
+}
+
 console.log(errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no console errors');
 await browser.close();
 process.exit(errors.length ? 1 : 0);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HandResult, HandScore } from '@buraco/engine';
+import { OVERLAY_DEPTH } from '../src/layout';
 import { handSummaryRows, handSummaryTitle } from '../src/ui/handSummary';
 
 const score = (p: Partial<HandScore>): HandScore => ({ cards: 0, canastras: 0, bater: 0, hands: 0, morto: 0, total: 0, ...p });
@@ -23,5 +24,11 @@ describe('handSummaryRows', () => {
   it('titles by how the hand ended', () => {
     expect(handSummaryTitle(result)).toBe('Fim da mão: bateu');
     expect(handSummaryTitle({ ...result, reason: 'stockOut', seat: null })).toBe('Fim da mão: monte acabou');
+  });
+});
+
+describe('overlay order', () => {
+  it('banners (the match-end one included) draw above the end-of-hand panel, which stays up', () => {
+    expect(OVERLAY_DEPTH.banner).toBeGreaterThan(OVERLAY_DEPTH.summary);
   });
 });
