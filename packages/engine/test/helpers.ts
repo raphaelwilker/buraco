@@ -1,5 +1,5 @@
 import { createDeck } from '../src/cards';
-import type { Card, Rank, Suit } from '../src/types';
+import type { Card, HandState, Rank, Suit } from '../src/types';
 
 const SUIT_CODE: Record<string, Suit> = { C: 'clubs', H: 'hearts', S: 'spades', D: 'diamonds' };
 
@@ -18,3 +18,22 @@ export function parse(spec: string): Card[] {
 }
 
 export const ids = (cards: readonly Card[]): number[] => cards.map((c) => c.id);
+
+/** Explicit hand state for tests; unspecified fields get empty/neutral defaults. */
+export function makeHand(partial: Partial<HandState>): HandState {
+  const melds = partial.melds ?? [];
+  return {
+    dealer: 3,
+    turn: 0,
+    stage: 'draw',
+    hands: [[], [], [], []],
+    stock: [],
+    discard: [],
+    mortos: [[], []],
+    mortoTaken: [false, false],
+    melds,
+    nextMeldId: melds.reduce((m, x) => Math.max(m, x.id + 1), 1),
+    result: null,
+    ...partial,
+  };
+}
